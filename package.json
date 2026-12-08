@@ -1,0 +1,33 @@
+{
+  "name": "dance-arena",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A single-page arcade toy where original SVG characters dance when you click, tap, type or throw things.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "qa": "tsx scripts/qa.ts",
+    "size": "tsx scripts/size.ts",
+    "check": "npm run typecheck && npm run test && npm run build && npm run size"
+  },
+  "devDependencies": {
+    "@fontsource/bungee": "5.2.7",
+    "@fontsource/fredoka": "5.2.8",
+    "@fontsource/press-start-2p": "5.2.7",
+    "@types/node": "22.19.1",
+    "jsdom": "31.0.1",
+    "puppeteer-core": "25.18.1",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.1"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
