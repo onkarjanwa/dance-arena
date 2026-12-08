@@ -24,7 +24,7 @@ export class Sound {
         this.master.gain.value = 0.32;
         this.master.connect(this.ctx.destination);
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
     } catch {
       this.ctx = null;
     }

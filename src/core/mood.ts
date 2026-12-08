@@ -43,6 +43,13 @@ export class MoodTracker {
     return { dizzy: false, woke, wasBored };
   }
 
+  /** Activity that is not a key or tap (a throw landing): resets the idle clock
+   * without counting towards dizziness. */
+  touch(now: number, combo: number): void {
+    this.lastInput = now;
+    if (this.mood === 'bored' || this.mood === 'happy' || this.mood === 'hyper') this.mood = combo >= HYPER_COMBO ? 'hyper' : 'happy';
+  }
+
   /** Call regularly. Returns the new mood when it changes on its own. */
   tick(now: number, busy: boolean): Mood | null {
     if (this.mood === 'dizzy' || this.mood === 'sleepy') return null;

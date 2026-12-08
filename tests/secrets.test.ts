@@ -62,3 +62,12 @@ describe('WordBuffer', () => {
     expect(new WordBuffer().back()).toBe('');
   });
 });
+
+describe('SecretDetector after a match', () => {
+  it('does not report the same word again from leftover letters', () => {
+    const d = new SecretDetector();
+    expect(typeAll(d, 'dance')).toEqual(['dance']);
+    expect(d.push('e')).toBeNull();
+    expect(typeAll(d, 'ance')).toEqual([]);
+  });
+});

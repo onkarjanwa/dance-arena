@@ -86,3 +86,24 @@ describe('MoodTracker', () => {
     expect(m.input(10, 1).woke).toBe(true);
   });
 });
+
+describe('MoodTracker.touch', () => {
+  it('resets the idle clock without counting towards dizziness', () => {
+    const m = new MoodTracker(0);
+    for (let i = 0; i < DIZZY_INPUTS - 1; i++) m.input(i * 10, 1);
+    for (let i = 0; i < 10; i++) m.touch(300 + i, 1);
+    expect(m.mood).toBe('happy');
+    expect(m.tick(300 + BORED_MS - 1, false)).toBeNull();
+    expect(m.input(400, 1).dizzy).toBe(true);
+  });
+
+  it('ends boredom but does not wake a sleeper or cure dizziness', () => {
+    const m = new MoodTracker(0);
+    m.tick(BORED_MS, false);
+    m.touch(BORED_MS + 1, 1);
+    expect(m.mood).toBe('happy');
+    m.sleep();
+    m.touch(BORED_MS + 2, 1);
+    expect(m.mood).toBe('sleepy');
+  });
+});

@@ -72,3 +72,26 @@ describe('assistAim', () => {
     expect(assistAim({ x: 300, y: -100 }, from, target)).toEqual({ x: 300, y: -100 });
   });
 });
+
+describe('flickVelocity after a pause', () => {
+  it('goes soft when the finger stops before release', () => {
+    const fast = line(6, 30, -30, 10); // 3000 px/s, ends at t=50
+    const held = { x: 150, y: -150, t: 400 };
+    expect(flickVelocity([...fast, held])).toBeNull();
+  });
+
+  it('still throws when released straight after moving', () => {
+    const fast = line(6, 30, -30, 10);
+    const v = flickVelocity([...fast, { x: 150, y: -150, t: 54 }]);
+    expect(v).not.toBeNull();
+    expect(v!.x).toBeGreaterThan(1500);
+  });
+});
+
+describe('assistAim edge cases', () => {
+  it('helps a straight-up throw near the target and ignores one far away', () => {
+    const near = assistAim({ x: 0, y: -1400 }, { x: 0, y: 400 }, { x: 100, y: 200 });
+    expect(near.x).toBeGreaterThan(0);
+    expect(assistAim({ x: 0, y: -1400 }, { x: 0, y: 400 }, { x: 2000, y: 200 })).toEqual({ x: 0, y: -1400 });
+  });
+});

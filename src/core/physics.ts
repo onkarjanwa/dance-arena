@@ -30,8 +30,12 @@ export function flickVelocity(samples: readonly Sample[]): Vec | null {
   const first = samples[0] as Sample;
   const last = samples[samples.length - 1] as Sample;
   if (Math.hypot(last.x - first.x, last.y - first.y) < MIN_FLICK_DIST) return null;
-  const recent = samples.filter((s) => s.t >= last.t - SAMPLE_WINDOW_MS);
-  const from = (recent.length >= 2 ? recent[0] : samples[samples.length - 2]) as Sample;
+  // Measure from the oldest sample inside the window, or the newest one before it.
+  // A pause before release therefore stretches dt and the throw goes soft.
+  let i = samples.length - 1;
+  while (i > 0 && (samples[i - 1] as Sample).t >= last.t - SAMPLE_WINDOW_MS) i--;
+  if (i === samples.length - 1) i = samples.length - 2;
+  const from = samples[i] as Sample;
   const dt = (last.t - from.t) / 1000;
   if (dt <= 0) return null;
   let vx = ((last.x - from.x) / dt) * FLICK_BOOST;

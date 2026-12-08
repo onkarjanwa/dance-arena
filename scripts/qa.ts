@@ -44,7 +44,7 @@ async function run(name: string, viewport: { width: number; height: number; isMo
   const layout = await page.evaluate(() => {
     const small = [...document.querySelectorAll<HTMLElement>('button')].filter((b) => {
       const r = b.getBoundingClientRect();
-      return r.width > 0 && (r.width < 44 || r.height < 44) && !b.classList.contains('card');
+      return r.width > 0 && (r.width < 44 || r.height < 44);
     }).map((b) => b.getAttribute('aria-label') ?? b.textContent);
     const st = document.querySelector('#stage')!.getBoundingClientRect();
     return { scrollW: document.documentElement.scrollWidth, w: window.innerWidth, h: window.innerHeight, docH: document.documentElement.scrollHeight, stageH: st.height, small };
@@ -86,6 +86,12 @@ async function run(name: string, viewport: { width: number; height: number; isMo
     check(`${name}: secret word 'hello' found and saved`, found.includes('hello'), JSON.stringify(found));
     await page.screenshot({ path: `${OUT}/${name}-5-hello.png` });
     await sleep(1600);
+    // Fast typing must not drop letters
+    await page.keyboard.type(' magic', { delay: 35 });
+    await sleep(300);
+    const fast = await page.evaluate(() => JSON.parse(localStorage.getItem('dance-arena.v1') ?? '{}').words ?? []);
+    check(`${name}: fast-typed 'magic' is detected`, fast.includes('magic'), JSON.stringify(fast));
+    await sleep(1400);
     // Switch character with a number key
     await page.keyboard.press('2');
     await sleep(700);

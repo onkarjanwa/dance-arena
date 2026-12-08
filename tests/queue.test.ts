@@ -64,3 +64,19 @@ describe('MoveQueue', () => {
     expect(q.busy(2)).toBe(false);
   });
 });
+
+describe('MoveQueue expiry', () => {
+  it('starts the waiting move once the current one or a hold runs out, without a callback', () => {
+    const started: string[] = [];
+    const q = new MoveQueue((m) => started.push(m.id));
+    q.request({ id: 'spin', duration: 1000 }, 0, 0);
+    q.request({ id: 'flip', duration: 1000 }, 0, 10);
+    expect(q.request({ id: 'wiggle', duration: 1000 }, 0, 1500)).toBe('queued');
+    expect(started).toEqual(['spin', 'flip']);
+    q.update(2500);
+    expect(started).toEqual(['spin', 'flip', 'wiggle']);
+    q.hold('duo', 500, 3000);
+    expect(q.locked(3400)).toBe(true);
+    expect(q.request({ id: 'spin', duration: 1000 }, 0, 3500)).toBe('started');
+  });
+});

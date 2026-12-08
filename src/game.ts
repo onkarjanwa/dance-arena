@@ -64,6 +64,7 @@ export class Game {
   private napTimers: number[] = [];
   private peels: Peel[] = [];
   private resetArmed = 0;
+  private dizzyTimer = 0;
 
   constructor() {
     this.actor = new Actor($('#hero'), this.charArt, true);
@@ -193,7 +194,9 @@ export class Game {
       case 'dizzy':
         this.dizzyStars(ms);
         this.stage.popup('DIZZY!');
-        this.timer(ms, () => {
+        clearTimeout(this.dizzyTimer);
+        this.dizzyTimer = this.timer(ms, () => {
+          if (this.mood.mood !== 'dizzy') return;
           this.mood.recover(this.now());
           this.renderMood();
         });
@@ -352,9 +355,9 @@ export class Game {
     return false;
   }
 
-  private typeChar(ch: string): void {
+  private typeChar(ch: string, repeat = false): void {
     const now = this.now();
-    if (now - this.lastKey < KEY_REPEAT_MS) return;
+    if (repeat && now - this.lastKey < KEY_REPEAT_MS) return;
     this.lastKey = now;
     const shown = this.word.push(ch);
     if (ch !== ' ') {
@@ -365,11 +368,12 @@ export class Game {
     }
     const secret = this.secrets.push(ch);
     const used = this.registerInput();
-    if (used) return;
     if (secret) {
+      // A found word always counts, even if this key also woke it or set off a surprise.
       this.runSecret(secret);
       return;
     }
+    if (used) return;
     if (ch === ' ') this.request('party', 1);
     else this.request(this.randomMove(), 0);
   }
@@ -472,6 +476,7 @@ export class Game {
   // ---------- moods ----------
   private nap(ms: number): void {
     if (this.napAnim) return;
+    clearTimeout(this.dizzyTimer);
     this.cleanupDuo();
     this.actor.stop();
     this.actor.flag('tap', false);
@@ -636,7 +641,7 @@ export class Game {
     if (outcome.kind === 'header') {
       if (r.fx === 'beam') {
         const h = this.head();
-        this.timer(500, () => this.thrower.launch('ball', { x: h.x, y: h.y - 30 }, { x: (this.rng() - 0.5) * 300, y: -1700 }));
+        this.timer(500, () => this.thrower.launch('ball', { x: h.x, y: h.y - 30 }, { x: (this.rng() - 0.5) * 300, y: -1700 }, true));
         return 'remove';
       }
       return r.fx === 'passThrough' ? 'pass' : 'bounce';
@@ -666,9 +671,15 @@ export class Game {
     if (outcome.points > 0) {
       this.save.hits++;
       const hit = this.combo.hit(this.now(), outcome.points);
-      this.mood.input(this.now(), hit.combo);
+      // Hits keep it awake and count for the combo, but are not "spam" for the dizzy check.
+      this.mood.touch(this.now(), hit.combo);
+      this.actor.flag('tap', false);
+      this.renderMood();
       this.addScore(hit.points);
+      this.save.bestCombo = Math.max(this.save.bestCombo, hit.combo);
       this.renderHud(true);
+      if (hit.milestone) this.stage.popup(`COMBO x${hit.milestone}!`, { small: hit.milestone % 10 !== 0 });
+      if (hit.superDance) this.timer(ms, () => this.request('super', 2));
       const h = this.head();
       this.stage.popup(`+${hit.points}`, { small: true, x: h.x, y: h.y - 20 });
       if (outcome.bonus) this.timer(250, () => this.stage.popup('DANCE HIT x2!'));
@@ -771,7 +782,7 @@ export class Game {
     const el = document.createElement('div');
     el.className = 'peel';
     el.innerHTML = throwSvg('banana', 40);
-    el.style.left = `${this.stageEl.clientWidth / 2 + x}px`;
+    el.style.left = `calc(50% + ${x}px)`;
     el.style.top = `${y}px`;
     $('#props').appendChild(el);
     const peel: Peel = { x, el, timer: 0 };
@@ -1017,13 +1028,36 @@ export class Game {
       this.closeHelp();
     });
 
-    this.kb.addEventListener('input', () => {
+    // Phone keyboards may compose a whole word and resend it as it grows ("h", "he", "hel").
+    // Only the new letters at the end are typed; the field is cleared once composing ends.
+    let sent = '';
+    const flush = () => {
       const v = this.kb.value;
-      this.kb.value = '';
-      for (const ch of v) {
-        this.lastKey = 0;
-        this.typeChar(ch);
+      if (v.startsWith(sent)) for (const ch of v.slice(sent.length)) this.typeChar(ch);
+      sent = v;
+    };
+    this.kb.addEventListener('input', (e) => {
+      flush();
+      if (!(e as InputEvent).isComposing) {
+        this.kb.value = '';
+        sent = '';
       }
+    });
+    this.kb.addEventListener('compositionend', () => {
+      flush();
+      this.kb.value = '';
+      sent = '';
+    });
+
+    // Keep Tab inside the help sheet while it is open.
+    this.modal.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const f = [...this.modal.querySelectorAll<HTMLElement>('button')];
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
 
     window.addEventListener('keydown', (e) => {
@@ -1057,7 +1091,7 @@ export class Game {
       }
       if (e.key.length === 1) {
         if (e.key === ' ') e.preventDefault();
-        this.typeChar(e.key);
+        this.typeChar(e.key, e.repeat);
       }
     });
 

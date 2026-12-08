@@ -79,6 +79,8 @@ export class Thrower {
     this.ghost = null;
     if (!this.dragging) return 'tap';
     this.dragging = false;
+    const end = this.toLocal(e);
+    this.samples.push({ ...end, t: e.timeStamp });
     const last = this.samples[this.samples.length - 1] as Sample;
     let v = flickVelocity(this.samples) ?? { x: 0, y: 0 };
     const t = this.host.target();
@@ -106,12 +108,13 @@ export class Thrower {
     this.launch(item, from, v);
   }
 
-  launch(item: ThrowId, from: Vec, v: Vec): void {
+  /** `free` throws (a ball beamed away) fly past the character without hitting it again. */
+  launch(item: ThrowId, from: Vec, v: Vec, free = false): void {
     if (this.live.length >= MAX_LIVE) this.remove(this.live[0] as Projectile);
     const el = this.makeEl(item);
     const spin = THROWABLES[item].spin * (v.x < 0 ? -1 : 1);
-    this.live.push({ el, item, body: { x: from.x, y: from.y, vx: v.x, vy: v.y }, angle: 0, spin, outcome: null, passed: false, touched: false, bounces: 0 });
-    this.host.thrown(item);
+    this.live.push({ el, item, body: { x: from.x, y: from.y, vx: v.x, vy: v.y }, angle: 0, spin, outcome: free ? { kind: 'phase', points: 0, bonus: false } : null, passed: free, touched: free, bounces: 0 });
+    if (!free) this.host.thrown(item);
     this.place(this.live[this.live.length - 1] as Projectile);
     if (!this.running) {
       this.running = true;
