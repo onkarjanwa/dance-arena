@@ -1,0 +1,10 @@
+{
+  "name": "@dance-arena/core",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Game rules shared by the web game and the API. Pure TypeScript, no DOM.",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

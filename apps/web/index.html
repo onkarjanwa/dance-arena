@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dance Arena · tap, type and throw to make cartoon dancers boogie</title>
+<meta name="claude:search" content="Dance Arena is a neon arcade toy where original cartoon characters dance whenever you click, tap or type. Throw tomatoes, water balloons, cake, flowers, balls, banana peels, snowballs and paint and each character reacts in its own way. Play 60-second Dance-Offs and the Daily Dance-Off for a place on the leaderboard. Works on phones with tap buttons and swipe-to-throw.">
+<meta name="description" content="A free neon arcade game for all ages: tap, type or throw things and original cartoon dancers boogie and react. 60-second Dance-Offs, a daily challenge and leaderboards.">
+<meta name="theme-color" content="#1a0b3d">
+<link rel="canonical" href="https://dancearenagames.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dance Arena">
+<meta property="og:title" content="Dance Arena: tap, type and throw to make cartoon dancers boogie">
+<meta property="og:description" content="A free neon arcade game for all ages. 60-second Dance-Offs, a daily challenge and leaderboards.">
+<meta property="og:url" content="https://dancearenagames.com/">
+<meta property="og:image" content="https://dancearenagames.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Blobby, a pink jelly blob, dancing on a neon arcade stage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dance Arena">
+<meta name="twitter:description" content="Tap, type and throw to make cartoon dancers boogie. Daily Dance-Off and leaderboards.">
+<meta name="twitter:image" content="https://dancearenagames.com/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Dance Arena","url":"https://dancearenagames.com/","description":"A free neon arcade game for all ages: tap, type or throw things and original cartoon dancers boogie and react.","genre":["Arcade","Casual","Music"],"gamePlatform":["Web browser"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://dancearenagames.com/og.png"}</script>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1 class="logo">Dance<span>Arena</span></h1>
+    <div class="hud">
+      <div class="score" title="Stars"><span class="lab" id="scoreLab">Stars</span><b id="score">000000</b></div>
+      <div class="combo" id="combo">
+        <div class="clbl"><span>Combo</span><span id="mult">x1</span></div>
+        <div class="bar" role="meter" aria-label="Combo" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0" id="barWrap"><i id="bar"></i></div>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="ib" id="menuB" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="boardB" type="button" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z M7 6H4a3 3 0 0 0 3 4 M17 6h3a3 3 0 0 1-3 4 M12 13v4 M8 20h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="helpB" type="button" aria-label="How to play and secrets"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8V15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg></button>
+      <button class="ib" id="hatB" type="button" aria-label="Change hat"><svg viewBox="0 0 24 24"><path d="M6 19L12 3l6 16z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8.2 13h7.6M10 8.5h4" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="3" r="2" fill="currentColor"/></svg></button>
+      <button class="ib" id="sndB" type="button" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="fsB" type="button" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" tabindex="0" aria-label="Dance stage. Click or tap to hop, type for dance moves, drag and flick to throw.">
+    <div class="sky"><div class="stars" id="stars"></div></div>
+    <div class="bulbs" id="bulbs" aria-hidden="true"></div>
+    <div class="lights" aria-hidden="true"></div>
+    <div class="beam" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"><div class="grid"></div></div>
+    <div class="spot" aria-hidden="true"></div>
+    <div class="mood" id="mood" aria-live="polite">Mood: happy</div>
+    <div class="hint" id="hint"><span class="d">Click, type or flick to throw · Space = party</span><span class="t">Tap to hop · swipe to throw</span></div>
+    <div class="runhud" id="runhud" hidden>
+      <div class="timer" id="timer" role="timer" aria-label="Time left"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="track"/><circle cx="22" cy="22" r="19" class="left" id="timerArc"/></svg><b id="timerTxt">60</b></div>
+      <div class="prompt" id="prompt" aria-live="polite"><span id="promptTxt"></span><i id="promptBar"></i></div>
+    </div>
+    <div class="count" id="count" aria-live="assertive" hidden></div>
+    <div id="hero"></div>
+    <div class="layer" id="props" aria-hidden="true"></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+  </main>
+
+  <section class="controls">
+    <div class="tray" id="tray" role="radiogroup" aria-label="Throwables. Pick one, then drag and flick on the stage. Press the picked one again to throw it."></div>
+    <nav class="pad" id="pad" aria-label="Moves">
+      <button class="pb pink" data-a="dance" type="button">Dance</button>
+      <button class="pb cyan" data-a="spin" type="button">Spin</button>
+      <button class="pb yel" data-a="party" type="button">Party</button>
+      <button class="pb lime" data-a="duo" type="button">Pals</button>
+      <button class="pb violet" data-a="wow" type="button">Wow!</button>
+      <button class="pb kb" data-a="kb" type="button" aria-label="Open keyboard for secret words">ABC</button>
+    </nav>
+  </section>
+  <nav class="roster" id="roster" aria-label="Characters"></nav>
+</div>
+
+<input id="kb" class="kbi" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Type letters for the character" enterkeyhint="send">
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="ib close" id="mClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <h2 id="mTitle">How to play</h2>
+    <ul class="how">
+      <li><b>Click or tap</b> the stage and your dancer hops there. Tap the dancer to tickle it.</li>
+      <li><b>Type anything</b> for a random move. Letters pop out in a speech bubble. <b>Space</b> starts a party and <b>Enter</b> shouts your word.</li>
+      <li><b>Drag and flick</b> (or swipe) to throw the item picked in the tray. Hits while it dances score double.</li>
+      <li><b>Dance-Off:</b> 60 seconds, follow the prompts, tap on the beat for <b>Perfect!</b> bonuses. Mashing makes your dancer dizzy.</li>
+      <li><b>1 to 7</b> switch dancers. Arrow keys walk and jump. Keep going fast to fill the combo bar for a super dance.</li>
+    </ul>
+    <h3>Secret words <span id="wCount"></span></h3>
+    <p class="small">Type a word anywhere. Found words stay found.</p>
+    <div class="words" id="words"></div>
+    <h3>Unlocks</h3>
+    <div class="unl" id="unl"></div>
+  </div>
+</div>
+
+<div class="modal start" id="start">
+  <div class="sheet startsheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <h2 id="sTitle" class="biglogo">Dance<span>Arena</span></h2>
+    <p class="tag">Tap, type and throw. Make them dance!</p>
+    <div class="modes">
+      <button type="button" class="mode pink" data-go="free"><b>Free Play</b><span>Dance, throw and unlock stuff</span></button>
+      <button type="button" class="mode cyan" data-go="random"><b>Dance-Off</b><span>60 seconds. Get on the board!</span></button>
+      <button type="button" class="mode yel" data-go="daily"><b>Daily</b><span id="dailySub">Same moves for everyone. One try.</span></button>
+    </div>
+    <div class="minor">
+      <button type="button" class="link" data-go="board">Leaderboard</button>
+      <button type="button" class="link" data-go="badges">Badges <span id="badgeCount"></span></button>
+      <button type="button" class="link" data-go="settings">Settings</button>
+      <button type="button" class="link" data-go="help">How to play</button>
+    </div>
+    <p class="legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="credits.html">Credits</a></p>
+  </div>
+</div>
+
+<div class="modal" id="ready" hidden>
+  <div class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+    <h2 id="rdTitle">Getting ready…</h2>
+    <p id="rdText" class="small">Warming up the dance floor.</p>
+    <div class="row" id="rdBtns"></div>
+  </div>
+</div>
+
+<div class="modal" id="results" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <h2 id="resTitle">Time!</h2>
+    <div class="bigscore" id="resScore">0</div>
+    <p class="resline" id="resLine"></p>
+    <div class="statgrid" id="resStats"></div>
+    <div class="newbadges" id="resBadges"></div>
+    <div class="row">
+      <button type="button" class="pb pink" id="resAgain">Play again</button>
+      <button type="button" class="pb cyan" id="resShare">Share</button>
+      <button type="button" class="pb yel" id="resBoard">Leaderboard</button>
+      <button type="button" class="pb violet" id="resMenu">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="boards" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bTitle">
+    <button class="ib close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <h2 id="bTitle">Leaderboard</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-b="daily" aria-selected="true">Daily</button>
+      <button type="button" role="tab" data-b="weekly" aria-selected="false">This week</button>
+      <button type="button" role="tab" data-b="all" aria-selected="false">All time</button>
+    </div>
+    <ol class="board" id="boardList" aria-live="polite"></ol>
+    <div class="mine" id="boardMine"></div>
+    <p class="small">Names are made up by the game, so nobody shares real names. See something wrong? Tap the flag.</p>
+  </div>
+</div>
+
+<div class="modal" id="namer" hidden>
+  <div class="sheet small-sheet" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+    <h2 id="nTitle">Pick your arcade name</h2>
+    <p class="small">This shows on the leaderboard. Tap the dice for a new one.</p>
+    <div class="namebox"><b id="nameTxt"></b><button type="button" class="ib" id="nameRoll" aria-label="New name"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="9" r="1.6" fill="currentColor"/><circle cx="15" cy="15" r="1.6" fill="currentColor"/><circle cx="15" cy="9" r="1.6" fill="currentColor"/><circle cx="9" cy="15" r="1.6" fill="currentColor"/></svg></button></div>
+    <div class="row"><button type="button" class="pb lime" id="nameOk">That's me!</button></div>
+  </div>
+</div>
+
+<div class="modal" id="badges" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bgTitle">
+    <button class="ib close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <h2 id="bgTitle">Badges</h2>
+    <div class="badgegrid" id="badgeGrid"></div>
+  </div>
+</div>
+
+<div class="modal" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <button class="ib close" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    <h2 id="stTitle">Settings</h2>
+    <div class="set">
+      <label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" step="5">
+      <label for="beatSet">Beat in free play</label><input id="beatSet" type="checkbox" class="sw">
+      <label for="motion">Motion</label>
+      <select id="motion"><option value="system">Follow my device</option><option value="reduce">Less motion</option><option value="full">Full motion</option></select>
+      <span class="lab2">Your name</span><span class="nameline"><b id="setName">Not picked yet</b><button type="button" class="link" id="setNameB">Change</button></span>
+      <label for="gaSet" class="ga">Count my visits (Google Analytics)</label><input id="gaSet" type="checkbox" class="sw ga">
+    </div>
+    <button type="button" class="pb cyan" id="installB" hidden>Install the app</button>
+    <button class="reset" id="reset" type="button">Reset progress</button>
+    <p class="legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="credits.html">Credits</a></p>
+  </div>
+</div>
+
+<div class="coach" id="coach" hidden role="dialog" aria-labelledby="coachTxt">
+  <b id="coachTxt"></b>
+  <div class="row"><button type="button" class="link" id="coachSkip">Skip</button><button type="button" class="pb lime" id="coachNext">Next</button></div>
+</div>
+
+<div class="consent" id="consent" hidden role="region" aria-label="Analytics choice">
+  <p>Can we count visits with <b>Google Analytics</b>? It uses cookies to tell us how many people play. No names, no ads. <a href="privacy.html">Read more</a></p>
+  <div class="row"><button type="button" class="pb lime" id="consentYes">Yes, that's OK</button><button type="button" class="pb violet" id="consentNo">No thanks</button></div>
+</div>
+<div class="sr" id="live" aria-live="polite"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

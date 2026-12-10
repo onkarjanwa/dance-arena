@@ -1,0 +1,11 @@
+# Local production preview: https://localhost:8443 with Caddy's own local certificate.
+# Your browser will warn about the certificate unless you trust Caddy's local CA; http://localhost:8788 skips Caddy.
+{
+	local_certs
+}
+
+localhost {
+	encode zstd gzip
+	reverse_proxy preview:8787
+	header -Server
+}

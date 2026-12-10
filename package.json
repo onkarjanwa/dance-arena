@@ -1,18 +1,24 @@
 {
   "name": "dance-arena",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "description": "A single-page arcade toy where original SVG characters dance when you click, tap, type or throw things.",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "dev": "npm run dev -w apps/web",
+    "dev:api": "npm run dev -w apps/api",
+    "build": "npm run build -w apps/web && npm run build -w apps/api",
+    "build:single": "npm run build:single -w apps/web",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "qa": "tsx scripts/qa.ts",
-    "size": "tsx scripts/size.ts",
-    "check": "npm run typecheck && npm run test && npm run build && npm run size"
+    "qa": "npm run qa -w apps/web",
+    "size": "npm run size -w apps/web",
+    "check": "npm run typecheck && npm run test && npm run build && npm run size",
+    "docker:up": "docker compose up --build",
+    "docker:prod": "docker compose --profile prod up --build",
+    "docker:qa": "docker compose --profile qa run --rm --build qa",
+    "docker:reset-db": "docker compose down -v",
+    "smoke": "npm run smoke -w apps/api"
   },
   "devDependencies": {
     "@fontsource/bungee": "5.2.7",
@@ -28,6 +34,11 @@
     "vitest": "5.1.1"
   },
   "engines": {
-    "node": ">=20.19"
-  }
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "packages/core",
+    "apps/web",
+    "apps/api"
+  ]
 }

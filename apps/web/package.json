@@ -1,0 +1,19 @@
+{
+  "name": "@dance-arena/web",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "vite build",
+    "preview": "vite preview",
+    "qa": "tsx scripts/qa.ts",
+    "size": "tsx scripts/size.ts",
+    "images": "tsx scripts/make-images.ts"
+  },
+  "dependencies": {
+    "@dance-arena/core": "2.0.0",
+    "altcha-lib": "2.10.0"
+  }
+}

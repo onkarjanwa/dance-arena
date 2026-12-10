@@ -1,0 +1,17 @@
+{
+  "name": "Dance Arena",
+  "short_name": "Dance Arena",
+  "description": "Tap, type and throw to make cartoon dancers boogie. Daily Dance-Off and leaderboards.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a0b3d",
+  "theme_color": "#1a0b3d",
+  "categories": ["games", "entertainment", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

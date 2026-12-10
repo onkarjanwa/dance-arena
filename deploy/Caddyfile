@@ -1,0 +1,22 @@
+# Production (decision D-029): automatic HTTPS from Let's Encrypt for the domain,
+# www redirects to the bare domain, /admin only from ADMIN_ALLOW_IPS.
+{$DOMAIN:dancearenagames.com} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	@admin path /admin /admin/* /api/admin/*
+	handle @admin {
+		@outside not remote_ip {$ADMIN_ALLOW_IPS:127.0.0.1/32}
+		respond @outside "Not found" 404
+		reverse_proxy app:8787
+	}
+	handle {
+		reverse_proxy app:8787
+	}
+}
+
+www.{$DOMAIN:dancearenagames.com} {
+	redir https://{$DOMAIN:dancearenagames.com}{uri} permanent
+}
