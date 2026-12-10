@@ -1,0 +1,60 @@
+# Production on one server (decisions D-029 to D-032). Hosting is not set up yet;
+# this file is ready for when it is.  docker compose -f compose.prod.yaml up -d
+name: dance-arena
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:-dancearenagames.com}
+      ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:-127.0.0.1/32}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+  app:
+    image: ${APP_IMAGE:-ghcr.io/onkarjanwa/dance-arena:latest}
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgres://dance:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/dance
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: dance
+    volumes: [db:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dance -d dance"]
+      interval: 5s
+      retries: 20
+
+  # Nightly dump at 03:00 UTC to ./backups, keeping 14 daily and 8 weekly copies (decision D-031).
+  # Copy ./backups off the server (rclone, a storage box, or S3) until that is automated.
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db:
+  caddy_data:
+  caddy_config:

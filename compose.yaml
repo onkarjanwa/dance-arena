@@ -1,0 +1,106 @@
+# Local development (decision D-021).
+#   docker compose up                      web on http://localhost:5173, API on http://localhost:8787
+#   docker compose --profile prod up       production image behind Caddy: https://localhost:8443 (or http://localhost:8788 direct)
+#   docker compose --profile qa run --rm qa      browser QA against the production image, screenshots in ./qa-shots
+#   docker compose --profile test run --rm test  unit and API tests, including real Postgres
+#   docker compose down -v                 stop and wipe the local database
+name: dance-arena
+
+x-dev: &dev
+  build: { context: ., target: dev }
+  image: dance-arena-dev
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+  env_file:
+    - path: .env
+      required: false
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: dance
+      POSTGRES_PASSWORD: dance
+      POSTGRES_DB: dance
+    volumes:
+      - db:/var/lib/postgresql
+      - ./deploy/db-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dance -d dance"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *dev
+    command: npm run dev -w apps/api
+    environment:
+      DATABASE_URL: postgres://dance:dance@db:5432/dance
+      PORT: "8787"
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+    ports: ["8787:8787"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    <<: *dev
+    command: npm run dev -w apps/web -- --port 5173 --strictPort
+    environment:
+      API_URL: http://api:8787
+    ports: ["5173:5173"]
+    depends_on: [api]
+
+  # Exactly what production runs: the runtime image, Postgres, and Caddy in front.
+  preview:
+    profiles: [prod, qa]
+    build: { context: ., target: runtime }
+    image: dance-arena:local
+    environment:
+      DATABASE_URL: postgres://dance:dance@db:5432/dance
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+      RUN_TOKEN_SECRET: ${RUN_TOKEN_SECRET:-local-preview-run-token-secret}
+      ALTCHA_HMAC_SECRET: ${ALTCHA_HMAC_SECRET:-local-preview-altcha-hmac-secret}
+      ALTCHA_KEY_SECRET: ${ALTCHA_KEY_SECRET:-local-preview-altcha-key-secret}
+      DAILY_SEED_SECRET: ${DAILY_SEED_SECRET:-local-preview-daily-seed-secret}
+      IP_HASH_SALT: ${IP_HASH_SALT:-local-preview-ip-hash-salt}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+    ports: ["8788:8787"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  caddy:
+    profiles: [prod]
+    image: caddy:2-alpine
+    volumes:
+      - ./deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    ports: ["8443:443", "8080:80"]
+    depends_on: [preview]
+
+  qa:
+    profiles: [qa]
+    build: { context: ., target: qa }
+    environment:
+      QA_URL: http://preview:8787/
+      QA_FULL_RUN: ${QA_FULL_RUN:-1}
+    volumes:
+      - ./qa-shots:/app/apps/web/qa-shots
+    depends_on:
+      preview: { condition: service_healthy }
+
+  test:
+    profiles: [test]
+    <<: *dev
+    command: npm test
+    environment:
+      TEST_DATABASE_URL: postgres://dance:dance@db:5432/dance_test
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  db:
+  node_modules:
+  caddy_data:
