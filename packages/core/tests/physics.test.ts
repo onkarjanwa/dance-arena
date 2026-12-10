@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAVITY, MAX_SPEED, assistAim, flickVelocity, hitsEllipse, step, timeToImpact, type Sample } from '../src/core/physics';
+import { GRAVITY, MAX_SPEED, assistAim, flickVelocity, hitsEllipse, step, timeToImpact, type Sample } from '../src/physics';
 
 const line = (n: number, dx: number, dy: number, dt: number): Sample[] =>
   Array.from({ length: n }, (_, i) => ({ x: i * dx, y: i * dy, t: i * dt }));

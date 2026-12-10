@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMBO_WINDOW_MS, Combo, MAX_MULT, SUPER_AT, multiplierFor } from '../src/core/combo';
+import { COMBO_WINDOW_MS, Combo, MAX_MULT, SUPER_AT, multiplierFor } from '../src/combo';
 
 describe('Combo', () => {
   it('starts at 1 and keeps going inside the window, inclusive', () => {

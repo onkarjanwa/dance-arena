@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAR_UNLOCK, HATS, HAT_UNLOCK, UNLOCKS, charOpen, crossed, hatOpen, nextHat, nextUnlock, openMoves } from '../src/core/unlocks';
+import { CHAR_UNLOCK, HATS, HAT_UNLOCK, UNLOCKS, charOpen, crossed, hatOpen, nextHat, nextUnlock, openMoves } from '../src/unlocks';
 
 describe('unlocks', () => {
   it('starts with three dancers and no hats', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECRET_WORDS, SecretDetector, WordBuffer, isSecretWord } from '../src/core/secrets';
+import { SECRET_WORDS, SecretDetector, WordBuffer, isSecretWord } from '../src/secrets';
 
 const typeAll = (d: SecretDetector, s: string) => [...s].map((c) => d.push(c)).filter(Boolean);
 

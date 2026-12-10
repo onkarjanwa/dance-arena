@@ -9,8 +9,8 @@ export interface Unlock {
   at: number;
 }
 
-/** Stars needed per character, in roster order (Blobby, Bolt, Sprout, Puff, Zib). */
-export const CHAR_UNLOCK = [0, 0, 0, 60, 150] as const;
+/** Stars needed per character, in roster order (Blobby, Bolt, Sprout, Puff, Zib, Gloop, Tock). */
+export const CHAR_UNLOCK = [0, 0, 0, 60, 150, 220, 300] as const;
 export const HATS = ['none', 'party', 'propeller', 'crown', 'wizard'] as const;
 export type HatId = (typeof HATS)[number];
 export const HAT_UNLOCK = [0, 25, 100, 250, 400] as const;

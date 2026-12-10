@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BORED_MS, DIZZY_COOLDOWN_MS, DIZZY_INPUTS, DIZZY_WINDOW_MS, MoodTracker, SLEEPY_MS } from '../src/core/mood';
+import { BORED_MS, DIZZY_COOLDOWN_MS, DIZZY_INPUTS, DIZZY_WINDOW_MS, MoodTracker, SLEEPY_MS } from '../src/mood';
 
 const spam = (m: MoodTracker, start: number, n: number, gap = 50) => {
   let r = m.input(start, 1);

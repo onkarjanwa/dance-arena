@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAVE_KEY, defaultSave, loadSave, parseSave, writeSave } from '../src/core/storage';
+import { SAVE_KEY, defaultSave, loadSave, parseSave, writeSave } from '../src/storage';
 
 const mem = () => {
   const m = new Map<string, string>();

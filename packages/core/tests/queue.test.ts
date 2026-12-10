@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MoveQueue } from '../src/core/queue';
+import { MoveQueue } from '../src/queue';
 
 const setup = () => {
   const started: string[] = [];

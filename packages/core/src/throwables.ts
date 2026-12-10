@@ -21,10 +21,12 @@ export const THROWABLES: Readonly<Record<ThrowId, { label: string; radius: numbe
   flowers: { label: 'Flowers', radius: 18, spin: 4 },
   ball: { label: 'Ball', radius: 16, spin: 10 },
   banana: { label: 'Banana peel', radius: 16, spin: 8 },
+  snowball: { label: 'Snowball', radius: 15, spin: 5 },
+  paint: { label: 'Paint balloon', radius: 18, spin: 3 },
 };
 
 export const BASE_DODGE = 0.25;
-export const DODGE_BY_CHAR: Readonly<Record<CharId, number>> = { blobby: 0.2, bolt: 0.2, sprout: 0.15, puff: 0.25, zib: 0.4 };
+export const DODGE_BY_CHAR: Readonly<Record<CharId, number>> = { blobby: 0.2, bolt: 0.2, sprout: 0.15, puff: 0.25, zib: 0.4, gloop: 0.1, tock: 0.3 };
 export const HEADER_CHANCE = 0.6;
 export const PUFF_PHASE_CHANCE = 0.4;
 export const POINTS: Readonly<Record<OutcomeKind, number>> = { hit: 5, bonk: 5, slip: 4, header: 4, catch: 3, phase: 2, dodge: 0 };
@@ -41,14 +43,14 @@ export function decideOutcome(item: ThrowId, char: CharId, state: TargetState, r
     if (state.dancing) return make('bonk');
     return make(rng() < HEADER_CHANCE ? 'header' : 'bonk');
   }
-  // tomato, cake, balloon
+  // tomato, cake, balloon, snowball, paint
   if (!state.dancing && rng() < DODGE_BY_CHAR[char]) return make('dodge');
-  if (char === 'puff' && item !== 'balloon' && rng() < PUFF_PHASE_CHANCE) return make('phase');
+  if (char === 'puff' && (item === 'tomato' || item === 'cake' || item === 'snowball') && rng() < PUFF_PHASE_CHANCE) return make('phase');
   return make('hit');
 }
 
-export type Overlay = 'splatRed' | 'splatCream' | 'wet' | 'bouquet' | null;
-export type ReactionFx = 'absorb' | 'squirt' | 'sparks' | 'bloom' | 'rain' | 'passThrough' | 'beam' | 'teleport' | 'stars' | 'drips' | null;
+export type Overlay = 'splatRed' | 'splatCream' | 'wet' | 'bouquet' | 'frost' | null;
+export type ReactionFx = 'absorb' | 'squirt' | 'sparks' | 'bloom' | 'rain' | 'passThrough' | 'beam' | 'teleport' | 'stars' | 'drips' | 'ice' | 'paint' | 'swallow' | 'gears' | null;
 
 export interface Reaction {
   move: string;
@@ -72,6 +74,8 @@ function generic(item: ThrowId, kind: OutcomeKind): Reaction {
     case 'phase': return R('giggle', 'HEHE!', null, null, 'passThrough');
     case 'hit':
       if (item === 'balloon') return R('shakeOff', 'BRRR!', 'grumpy', 'wet', 'drips');
+      if (item === 'snowball') return R('freeze', 'BRRRR!', 'frozen', 'frost', 'ice');
+      if (item === 'paint') return R('paintShake', 'NEW LOOK!', 'blush', null, 'paint');
       return R('splatWipe', item === 'cake' ? 'MMPH!' : 'HEY!', 'grumpy', item === 'cake' ? 'splatCream' : 'splatRed');
   }
 }
@@ -104,6 +108,16 @@ export function reactionFor(char: CharId, item: ThrowId, kind: OutcomeKind): Rea
       if (kind === 'dodge') return R('teleportDodge', 'TOO SLOW!', 'smug', null, 'teleport');
       if (kind === 'header') return R('beamCatch', 'BEEP BOOP!', 'smug', null, 'beam');
       if (kind === 'hit' && item === 'balloon') return R('shakeOff', 'GLORP!', 'grumpy', 'wet', 'drips');
+      break;
+    case 'gloop':
+      if (kind === 'hit' && (splatty || item === 'snowball')) return R('jiggleCatch', 'SLURP!', 'smug', null, 'swallow');
+      if (kind === 'hit' && item === 'paint') return R('wobble', 'FLAVOUR!', 'blush', null, 'paint');
+      if (kind === 'bonk') return R('jiggleCatch', 'BOING!', 'smug', null, 'swallow');
+      break;
+    case 'tock':
+      if (kind === 'hit' && item === 'balloon') return R('shortCircuit', 'TICK... TOCK... BLUB', 'dizzy', 'wet', 'gears');
+      if (kind === 'bonk' || kind === 'slip') return R('springBoing', 'SPROING!', 'dizzy', null, 'gears');
+      if (kind === 'dodge') return R('dodge', 'RIGHT ON TIME!', 'smug');
       break;
   }
   return generic(item, kind);

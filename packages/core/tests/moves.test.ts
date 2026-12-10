@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MOVES, SHARED_MOVES, SIGNATURES, movePool, pickMove } from '../src/core/moves';
-import { CHAR_IDS } from '../src/core/types';
-import { MOVE_UNLOCKS } from '../src/core/unlocks';
+import { MOVES, SHARED_MOVES, SIGNATURES, movePool, pickMove } from '../src/moves';
+import { CHAR_IDS } from '../src/types';
+import { MOVE_UNLOCKS } from '../src/unlocks';
 
 describe('moves', () => {
   it('has at least 5 shared moves (M1)', () => {

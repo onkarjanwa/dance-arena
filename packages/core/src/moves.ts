@@ -80,6 +80,14 @@ const list: MoveDef[] = [
     frames: [rest(0), f(0.4, 0, 0, 0, 1.3, 1.25), f(0.55, 0, 0, -8, 0.9, 0.95), f(0.7, 4, 0, 4), rest(1)] },
   { id: 'beam', kind: 'signature', duration: 2000, limbs: 'up', sfx: 'warp',
     frames: [rest(0), f(0.25, 0, -35), f(0.45, 0, -40, 4), f(0.65, 0, -35, -4), f(0.85, 0, -38), rest(1)] },
+  { id: 'cubeRoll', kind: 'signature', duration: 1400, origin: '50% 80%', sfx: 'boing',
+    frames: [rest(0), f(0.25, 10, 0, 90, 1.1, 0.9), f(0.5, 20, 0, 180), f(0.75, 10, 0, 270, 1.1, 0.9), f(1, 0, 0, 360)] },
+  { id: 'wobble', kind: 'signature', duration: 1300, sfx: 'melt',
+    frames: [rest(0), f(0.15, 0, 0, 0, 1.2, 0.85), f(0.3, -6, 0, -8, 0.9, 1.1), f(0.45, 6, 0, 8, 1.15, 0.9), f(0.6, -4, 0, -5, 0.95, 1.05), f(0.8, 2, 0, 3, 1.05, 0.97), rest(1)] },
+  { id: 'tickTock', kind: 'signature', duration: 1600, easing: 'steps(8, end)', origin: '50% 90%', limbs: 'up', sfx: 'tick',
+    frames: [rest(0), f(0.125, 0, 0, -18), f(0.25, 0, 0, 18), f(0.375, 0, 0, -18), f(0.5, 0, 0, 18), f(0.625, 0, 0, -18), f(0.75, 0, 0, 18), f(0.875, 0, 0, -18), rest(1)] },
+  { id: 'windUp', kind: 'signature', duration: 1800, origin: '50% 55%', limbs: 'up', sfx: 'whoosh',
+    frames: [rest(0), f(0.3, 0, 4, -40, 1.1, 0.9), f(0.45, 0, -40, 320, 0.95, 1.05), f(0.7, 0, 0, 720, 1.1, 0.9), f(1, 0, 0, 720)] },
   { id: 'warp', kind: 'signature', duration: 1000, sfx: 'warp',
     frames: [rest(0), f(0.4, 0, 0, 0, 0.05, 1.5), f(0.6, 0, 0, 0, 0.05, 1.5), rest(1)] },
 
@@ -145,6 +153,14 @@ const list: MoveDef[] = [
     frames: [0, -6, 6, -6, 6, -3, 0].map((a, i) => f(i / 6, 0, 0, a, 1.03, 0.97)) },
   { id: 'beamCatch', kind: 'reaction', duration: 1800, lock: true, limbs: 'up', face: 'smug', sfx: 'warp',
     frames: [rest(0), f(0.25, 0, -25), f(0.75, 0, -25), rest(1)] },
+  { id: 'freeze', kind: 'reaction', duration: 1800, lock: true, face: 'frozen', sfx: 'freeze',
+    frames: [rest(0), f(0.1, 0, 0, 0, 1.05, 0.95), f(0.65, 0, 0, 0, 1.05, 0.95), f(0.7, 3, 0, 0), f(0.75, -3, 0, 0), f(0.8, 3, 0, 0), f(0.85, -3, 0, 0), f(0.9, 2, 0, 0), rest(1)] },
+  { id: 'paintShake', kind: 'reaction', duration: 1500, lock: true, face: 'blush', sfx: 'splash',
+    frames: [rest(0), f(0.15, 0, 0, 0, 1.15, 0.85), f(0.4, 0, -10, 0, 0.95, 1.05), f(0.6, 0, 0, 0, 1.1, 0.9), f(0.8, 0, -4, 0), rest(1)] },
+  { id: 'jiggleCatch', kind: 'reaction', duration: 1400, lock: true, face: 'smug', sfx: 'gulp',
+    frames: [rest(0), f(0.15, 0, 0, 0, 1.3, 0.75), f(0.35, 0, 0, 0, 0.85, 1.2), f(0.55, 0, 0, 0, 1.15, 0.9), f(0.75, 0, 0, 0, 0.95, 1.05), rest(1)] },
+  { id: 'springBoing', kind: 'reaction', duration: 1500, lock: true, face: 'dizzy', sfx: 'boing',
+    frames: [rest(0), f(0.15, 0, 0, 0, 1.2, 0.7), f(0.35, 0, -60, 20, 0.9, 1.15), f(0.55, 0, 0, -10, 1.15, 0.85), f(0.7, 0, -20, 5), f(0.85, 0, 0, 0, 1.05, 0.95), rest(1)] },
   { id: 'teleportDodge', kind: 'reaction', duration: 900, face: 'smug', sfx: 'warp',
     frames: [rest(0), f(0.4, 0, 0, 0, 0.05, 1.5), f(0.6, 0, 0, 0, 0.05, 1.5), rest(1)] },
 ];
@@ -158,6 +174,8 @@ export const SIGNATURES: Readonly<Record<CharId, readonly string[]>> = {
   sprout: ['bloom', 'sway'],
   puff: ['rain', 'gust'],
   zib: ['beam', 'warp'],
+  gloop: ['cubeRoll', 'wobble'],
+  tock: ['tickTock', 'windUp'],
 };
 
 export const SURPRISES = ['sneeze', 'nap', 'giant', 'tiny', 'duo'] as const;

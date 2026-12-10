@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MOVES } from '../src/core/moves';
-import { DODGE_BY_CHAR, HEADER_CHANCE, POINTS, decideOutcome, reactionFor, type OutcomeKind } from '../src/core/throwables';
-import { CHAR_IDS, THROW_IDS } from '../src/core/types';
+import { MOVES } from '../src/moves';
+import { DODGE_BY_CHAR, HEADER_CHANCE, POINTS, decideOutcome, reactionFor, type OutcomeKind } from '../src/throwables';
+import { CHAR_IDS, THROW_IDS } from '../src/types';
 
 const always = (v: number) => () => v;
 const KINDS: OutcomeKind[] = ['hit', 'dodge', 'catch', 'header', 'bonk', 'slip', 'phase'];
