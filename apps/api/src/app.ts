@@ -105,6 +105,15 @@ export function createApp(deps: Deps) {
     const { challenge, solution } = payload as { challenge?: Challenge; solution?: Solution };
     if (!challenge?.signature || !solution) return false;
     if (usedChallenges.has(challenge.signature)) return false;
+    // Claim the challenge before any await, so parallel requests with the same solution can't all pass.
+    usedChallenges.set(challenge.signature, now() + 10 * MIN);
+    const ok = await verifyAltcha(challenge, solution);
+    if (!ok) usedChallenges.delete(challenge.signature);
+    const t = now();
+    if (usedChallenges.size > 5_000) for (const [k, exp] of usedChallenges) if (exp < t) usedChallenges.delete(k);
+    return ok;
+  };
+  const verifyAltcha = async (challenge: Challenge, solution: Solution): Promise<boolean> => {
     try {
       const res = await verifySolution({ challenge, solution, deriveKey, hmacSignatureSecret: config.altchaSecret, hmacKeySignatureSecret: config.altchaKeySecret });
       if (!res.verified) return false;
@@ -114,9 +123,6 @@ export function createApp(deps: Deps) {
     } catch {
       return false;
     }
-    const t = now();
-    usedChallenges.set(challenge.signature, t + 10 * MIN);
-    if (usedChallenges.size > 5_000) for (const [k, exp] of usedChallenges) if (exp < t) usedChallenges.delete(k);
     return true;
   };
 
@@ -137,7 +143,9 @@ export function createApp(deps: Deps) {
     if (mode === 'daily' && (await store.hasDailyRun(playerId, day))) return err(c, 409, 'daily-used', { day });
     const seed = mode === 'daily' ? dailySeed(config.dailySeedSecret, day) : randomSeed();
     const runId = randomUUID();
-    await store.createRun({ id: runId, playerId, mode, day, week: weekKey(t), seed, startedAt: t, status: 'started', ipHash: ip });
+    if (!(await store.createRun({ id: runId, playerId, mode, day, week: weekKey(t), seed, startedAt: t, status: 'started', ipHash: ip }))) {
+      return err(c, 409, 'daily-used', { day });
+    }
     await stat('runs_started');
     const token = signRun(config.runTokenSecret, { runId, seed, mode, day, playerId, startedAt: t });
     return c.json({ runId, token, seed, mode, day, rules: RULES_VERSION, startedAt: t, minMs: MIN_RUN_MS, maxMs: MAX_RUN_MS });
@@ -213,11 +221,15 @@ export function createApp(deps: Deps) {
     const scoreId = Number(body?.scoreId);
     const playerId = body?.playerId;
     if (!Number.isInteger(scoreId) || scoreId <= 0 || typeof playerId !== 'string' || !PLAYER_ID.test(playerId)) return err(c, 400, 'bad-request');
-    if (await limited(`rep:${playerId}`, LIMITS.reportsPerPlayerPerDay, DAY_MS)) return err(c, 429, 'slow-down');
+    const ip = hashedIp(c);
+    if (await limited(`rep:${playerId}`, LIMITS.reportsPerPlayerPerDay, DAY_MS) || await limited(`rep:ip:${ip}`, LIMITS.reportsPerPlayerPerDay, DAY_MS)) {
+      return err(c, 429, 'slow-down');
+    }
     const s = await store.getScore(scoreId);
     if (!s) return err(c, 404, 'no-score');
     if (s.playerId === playerId) return c.json({ ok: true });
-    const n = await store.report(scoreId, playerId);
+    // Count distinct reporting IPs, not player ids, which a script can make up for free.
+    const n = await store.report(scoreId, ip);
     if (n >= REPORTS_TO_HIDE && !s.hidden) {
       await store.setHidden(scoreId, true);
       boardCache.clear();
@@ -261,6 +273,14 @@ export function createApp(deps: Deps) {
   };
   app.use('/admin', async (c, next) => (await needAdmin(c)) ?? next());
   app.use('/api/admin/*', async (c, next) => (await needAdmin(c)) ?? next());
+  // Browsers resend Basic credentials on cross-site form posts. A custom header can't be sent
+  // cross-site without a CORS preflight (which this API never grants), so require one on writes.
+  app.use('/api/admin/*', async (c, next) => {
+    if (c.req.method === 'GET') return next();
+    const site = c.req.header('sec-fetch-site');
+    if (c.req.header('x-admin-action') !== '1' || (site && site !== 'same-origin')) return err(c, 403, 'cross-site');
+    return next();
+  });
   app.get('/admin', (c) => {
     const nonce = randomUUID().replace(/-/g, '');
     c.header('Content-Security-Policy', `default-src 'self'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; frame-ancestors 'none'`);

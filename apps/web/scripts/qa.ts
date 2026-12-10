@@ -8,7 +8,7 @@
  *   QA_FULL_RUN=1 QA_URL=… npm run qa                also plays a full ranked 60 s Dance-Off
  *   CHROME_PATH overrides the browser.
  */
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import puppeteer, { type Page } from 'puppeteer-core';
 
@@ -264,6 +264,8 @@ async function firstVisit() {
   } else {
     check('first visit: no analytics question when analytics is not configured', !(await visible(page, '#consent')));
   }
+  check(ONLINE ? 'install manifest is linked when served' : 'no install manifest from a file (avoids a CORS error)',
+    !!(await page.$('link[rel=manifest]')) === ONLINE);
   check('first visit: no Google script before consent', !(await page.$('script[src*="googletagmanager"]')) && thirdParty.length === 0, thirdParty.slice(0, 2).join(', '));
 
   await page.click('#start [data-go="badges"]');
@@ -316,7 +318,7 @@ async function firstVisit() {
 
 /** Starts a Dance-Off. Online it is ranked; from file:// it falls back to a practice run. */
 async function beginDanceOff(page: Page, mode: 'random' | 'daily' = 'random') {
-  await page.click(`#start [data-go="${mode}"]`);
+  if ((await openSheet(page)) === 'start') await page.click(`#start [data-go="${mode}"]`);
   await sleep(400);
   if ((await openSheet(page)) === 'namer') {
     await page.click('#nameRoll');
@@ -403,6 +405,14 @@ async function fullRun() {
   check('dance-off: the server ranked the run', /#\d+/.test(res.line), res.line);
   const mood = await page.$eval('#mood', (e) => e.textContent ?? '');
   check('dance-off: the dancer is not sleepy or dizzy afterwards', !/sleepy|dizzy/.test(mood), mood);
+  // Share: headless Chrome has no share sheet, so the card downloads as a PNG.
+  rmSync(`${OUT}/dance-arena-score.png`, { force: true });
+  const cdp = await page.createCDPSession();
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: OUT });
+  await page.click('#resShare');
+  for (let i = 0; i < 30 && !existsSync(`${OUT}/dance-arena-score.png`); i++) await sleep(200);
+  const png = existsSync(`${OUT}/dance-arena-score.png`) ? readFileSync(`${OUT}/dance-arena-score.png`) : null;
+  check('dance-off: Share makes a score card picture', !!png && png.length > 20_000 && png.subarray(1, 4).toString() === 'PNG', png ? `${png.length} bytes` : 'no file');
   await page.click('#resBoard');
   await sleep(1500);
   const mine = await page.$$eval('#boardList li.me', (li) => li.map((l) => l.textContent ?? ''));
@@ -424,6 +434,15 @@ async function phoneRun(name: string, viewport: { width: number; height: number 
   await sleep(600);
   check(`${name}: start screen fits`, await page.$eval('#start .sheet', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight + 1 && r.right <= window.innerWidth; }));
   await page.screenshot({ path: `${OUT}/${name}-run-0-start.png` });
+  // The menu must not reopen the start screen during the countdown (a second run could start on top).
+  await page.click('#start [data-go="random"]');
+  for (let i = 0; i < 40 && !(await visible(page, '#count')); i++) {
+    if ((await openSheet(page)) === 'ready' && (await page.$eval('#rdTitle', (e) => e.textContent ?? '')).includes('nap')) await page.click('#rdBtns button');
+    await sleep(100);
+  }
+  await page.click('#menuB');
+  await sleep(150);
+  check(`${name}: menu is ignored during the countdown`, (await openSheet(page)) === null, String(await openSheet(page)));
   const started = await beginDanceOff(page, 'random');
   check(`${name}: a Dance-Off starts`, started);
   await playFor(page, 5_000);

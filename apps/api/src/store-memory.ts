@@ -26,9 +26,11 @@ export class MemoryStore implements ScoreStore {
     else this.banned.delete(playerId);
   }
 
-  async createRun(run: RunRow): Promise<void> {
+  async createRun(run: RunRow): Promise<boolean> {
     if (this.runs.has(run.id)) throw new Error('duplicate run');
+    if (run.mode === 'daily' && (await this.hasDailyRun(run.playerId, run.day))) return false;
     this.runs.set(run.id, { ...run, reason: null, score: null, finishedAt: null });
+    return true;
   }
   async getRun(id: string): Promise<RunRow | null> {
     const r = this.runs.get(id);
@@ -43,7 +45,7 @@ export class MemoryStore implements ScoreStore {
     return true;
   }
   async hasDailyRun(playerId: string, day: string): Promise<boolean> {
-    return [...this.runs.values()].some((r) => r.playerId === playerId && r.mode === 'daily' && r.day === day && r.status !== 'rejected');
+    return [...this.runs.values()].some((r) => r.playerId === playerId && r.mode === 'daily' && r.day === day);
   }
 
   async addScore(row: Omit<ScoreRow, 'id' | 'reports'>): Promise<number> {
@@ -76,10 +78,10 @@ export class MemoryStore implements ScoreStore {
     return this.ranked(q).find((e) => e.playerId === playerId) ?? null;
   }
 
-  async report(scoreId: number, reporterId: string): Promise<number> {
+  async report(scoreId: number, reporter: string): Promise<number> {
     const s = this.scores.find((x) => x.id === scoreId);
     if (!s) return 0;
-    const key = `${scoreId}:${reporterId}`;
+    const key = `${scoreId}:${reporter}`;
     if (!this.reports.has(key)) {
       this.reports.add(key);
       s.reports++;

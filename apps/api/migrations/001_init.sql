@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS runs (
   ip_hash      text NOT NULL,
   finished_at  timestamptz
 );
-CREATE INDEX IF NOT EXISTS runs_daily_idx ON runs (player_id, day) WHERE mode = 'daily';
+-- One ranked daily per player per day, enforced by the database so parallel starts cannot both win.
+CREATE UNIQUE INDEX IF NOT EXISTS runs_daily_idx ON runs (player_id, day) WHERE mode = 'daily';
 CREATE INDEX IF NOT EXISTS runs_status_idx ON runs (status, started_at);
 
 CREATE TABLE IF NOT EXISTS scores (
@@ -43,9 +44,10 @@ CREATE INDEX IF NOT EXISTS scores_player_idx ON scores (player_id);
 
 CREATE TABLE IF NOT EXISTS reports (
   score_id     bigint NOT NULL REFERENCES scores (id) ON DELETE CASCADE,
-  reporter_id  text NOT NULL,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (score_id, reporter_id)
+  -- Daily-salted hash of the reporter's IP: player ids are made up by the client, so they can't count.
+  reporter     text NOT NULL,
+  created_at   timestamptz NOT NULL,
+  PRIMARY KEY (score_id, reporter)
 );
 
 CREATE TABLE IF NOT EXISTS counters (
@@ -57,7 +59,7 @@ CREATE INDEX IF NOT EXISTS counters_exp_idx ON counters (expires_at);
 
 CREATE TABLE IF NOT EXISTS errors (
   id       bigserial PRIMARY KEY,
-  at       timestamptz NOT NULL DEFAULT now(),
+  at       timestamptz NOT NULL,
   message  text NOT NULL,
   stack    text NOT NULL,
   url      text NOT NULL,

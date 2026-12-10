@@ -53,12 +53,17 @@ for (const [name, make] of suites) {
       expect((await s.getRun(uuid(2)))?.seed).toBe(0xffffffff);
     });
 
-    it('tracks daily runs, ignoring rejected ones', async () => {
-      await s.createRun(run(uuid(3), { mode: 'daily' }));
+    it('allows one daily run per player per day, whatever became of it', async () => {
+      expect(await s.createRun(run(uuid(3), { mode: 'daily' }))).toBe(true);
       expect(await s.hasDailyRun(pid(1), '2026-12-08')).toBe(true);
       expect(await s.hasDailyRun(pid(1), '2026-12-09')).toBe(false);
       await s.finishRun(uuid(3), 'rejected', 'x', null);
-      expect(await s.hasDailyRun(pid(1), '2026-12-08')).toBe(false);
+      expect(await s.hasDailyRun(pid(1), '2026-12-08')).toBe(true);
+      expect(await s.createRun(run(uuid(4), { mode: 'daily' }))).toBe(false);
+      expect(await s.getRun(uuid(4))).toBeNull();
+      expect(await s.createRun(run(uuid(5), { mode: 'daily', playerId: pid(2) }))).toBe(true);
+      expect(await s.createRun(run(uuid(6), { mode: 'daily', day: '2026-12-09' }))).toBe(true);
+      expect(await s.createRun(run(uuid(7)))).toBe(true); // random runs are not limited
     });
 
     it('ranks best-per-player, breaks ties by time, and hides held, hidden and banned', async () => {
@@ -92,10 +97,10 @@ for (const [name, make] of suites) {
     it('counts reports once per reporter', async () => {
       await s.createRun(run(uuid(20)));
       const id = await s.addScore({ runId: uuid(20), playerId: pid(1), name: 'x', mode: 'random', day: 'd', week: 'w', score: 1, createdAt: T0, hidden: false, held: false });
-      expect(await s.report(id, pid(2))).toBe(1);
-      expect(await s.report(id, pid(2))).toBe(1);
-      expect(await s.report(id, pid(3))).toBe(2);
-      expect(await s.report(999_999, pid(3))).toBe(0);
+      expect(await s.report(id, 'ip-hash-a')).toBe(1);
+      expect(await s.report(id, 'ip-hash-a')).toBe(1);
+      expect(await s.report(id, 'ip-hash-b')).toBe(2);
+      expect(await s.report(999_999, 'ip-hash-b')).toBe(0);
       expect((await s.listReported(10))[0]?.reports).toBe(2);
     });
 
@@ -112,7 +117,7 @@ for (const [name, make] of suites) {
 
     it('stores errors', async () => {
       await s.logError({ message: 'm', stack: 's', url: 'u', ua: 'a' });
-      expect((await s.recentErrors(5))[0]?.message).toBe('m');
+      expect((await s.recentErrors(5))[0]).toMatchObject({ message: 'm', at: T0 }); // stamped by the app clock
     });
   });
 }

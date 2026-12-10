@@ -5,6 +5,8 @@ import { dailySeed } from '../src/crypto';
 import { ADMIN_PASSWORD, NAME, json, makeApp, pid, playRun, solve } from './helpers';
 
 const basic = (p: string) => ({ authorization: `Basic ${Buffer.from(`admin:${p}`).toString('base64')}` });
+/** What the admin page sends with every action. */
+const adminPost = (p: string) => ({ method: 'POST', headers: { ...basic(p), 'x-admin-action': '1', 'sec-fetch-site': 'same-origin' } });
 
 describe('health and config', () => {
   it('reports healthy with the rules version', async () => {
@@ -79,6 +81,25 @@ describe('starting a run', () => {
     const tomorrow = await (await ctx.app.request('/api/runs', json({ mode: 'daily', playerId: pid(1), altcha: await solve(ctx.app) }))).json();
     expect(tomorrow.seed).not.toBe(a.seed);
   });
+  it('a rejected daily submit does not give a second try', async () => {
+    const ctx = makeApp();
+    const { res } = await playRun(ctx, { mode: 'daily', player: pid(1), tamper: 5 });
+    expect(res!.status).toBe(422);
+    const again = await ctx.app.request('/api/runs', json({ mode: 'daily', playerId: pid(1), altcha: await solve(ctx.app) }));
+    expect(again.status).toBe(409);
+  });
+  it('starts one daily when the same player asks twice at once', async () => {
+    const ctx = makeApp();
+    const [a, b] = await Promise.all([solve(ctx.app), solve(ctx.app)]);
+    const res = await Promise.all([a, b].map((altcha) => ctx.app.request('/api/runs', json({ mode: 'daily', playerId: pid(1), altcha }))));
+    expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
+  });
+  it('lets one solved challenge start one run, even when sent in parallel', async () => {
+    const ctx = makeApp();
+    const altcha = await solve(ctx.app);
+    const res = await Promise.all(Array.from({ length: 5 }, (_, i) => ctx.app.request('/api/runs', json({ mode: 'random', playerId: pid(i + 1), altcha }))));
+    expect(res.map((r) => r.status).sort()).toEqual([200, 403, 403, 403, 403]);
+  });
   it('random runs get different seeds', async () => {
     const { app } = makeApp();
     const seeds = new Set<number>();
@@ -146,7 +167,7 @@ describe('submitting a run', () => {
     const board = await (await ctx.app.request('/api/boards/weekly')).json();
     expect(board.entries).toEqual([]);
     const held = await ctx.store.listHeld(10);
-    await ctx.app.request(`/api/admin/scores/${held[0]!.id}/approve`, { method: 'POST', headers: basic(ADMIN_PASSWORD) });
+    await ctx.app.request(`/api/admin/scores/${held[0]!.id}/approve`, adminPost(ADMIN_PASSWORD));
     expect((await (await ctx.app.request('/api/boards/weekly')).json()).entries).toHaveLength(1);
   });
   it('rejects oversized bodies', async () => {
@@ -184,19 +205,29 @@ describe('boards', () => {
 });
 
 describe('moderation', () => {
-  it('hides a name after enough distinct reports, and ignores self-reports and repeats', async () => {
+  it('hides a name after reports from enough distinct IPs, and ignores self-reports and repeats', async () => {
     const ctx = makeApp();
     await playRun(ctx, { player: pid(1) });
     const id = (await (await ctx.app.request('/api/boards/all')).json()).entries[0].id;
     expect(REPORTS_TO_HIDE).toBe(3);
-    await ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(1) })); // self-report: ignored
-    await ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(2) }));
-    await ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(2) })); // repeat: ignored
-    await ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(3) }));
+    const report = (player: number, ip: string) => { ctx.setIp(ip); return ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(player) })); };
+    await report(1, '198.51.100.1'); // self-report: ignored
+    await report(2, '198.51.100.2');
+    await report(2, '198.51.100.2'); // repeat: ignored
+    await report(3, '198.51.100.3');
     expect((await ctx.store.getScore(id))!.reports).toBe(2);
     expect((await (await ctx.app.request('/api/boards/all')).json()).entries).toHaveLength(1);
-    await ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(50) }));
+    await report(50, '198.51.100.50');
     expect((await (await ctx.app.request('/api/boards/all')).json()).entries).toHaveLength(0);
+  });
+  it('counts one IP once, however many player ids it makes up', async () => {
+    const ctx = makeApp();
+    await playRun(ctx, { player: pid(1) });
+    const id = (await (await ctx.app.request('/api/boards/all')).json()).entries[0].id;
+    ctx.setIp('198.51.100.9');
+    for (let p = 2; p < 12; p++) await ctx.app.request('/api/reports', json({ scoreId: id, playerId: pid(p) }));
+    expect((await ctx.store.getScore(id))!.reports).toBe(1);
+    expect((await (await ctx.app.request('/api/boards/all')).json()).entries).toHaveLength(1);
   });
   it('validates reports', async () => {
     const { app } = makeApp();
@@ -206,7 +237,7 @@ describe('moderation', () => {
   it('banned players cannot start runs and drop off the boards', async () => {
     const ctx = makeApp();
     await playRun(ctx, { player: pid(1) });
-    await ctx.app.request(`/api/admin/players/${pid(1)}/ban`, { method: 'POST', headers: basic(ADMIN_PASSWORD) });
+    await ctx.app.request(`/api/admin/players/${pid(1)}/ban`, adminPost(ADMIN_PASSWORD));
     expect((await (await ctx.app.request('/api/boards/all')).json()).entries).toHaveLength(0);
     expect((await ctx.app.request('/api/runs', json({ mode: 'random', playerId: pid(1), altcha: await solve(ctx.app) }))).status).toBe(403);
   });
@@ -226,6 +257,16 @@ describe('admin', () => {
     const ctx = makeApp();
     ctx.config.adminPasswordHash = '';
     expect((await ctx.app.request('/admin', { headers: basic(ADMIN_PASSWORD) })).status).toBe(404);
+  });
+  it('refuses admin actions sent from another site, even with the password', async () => {
+    const ctx = makeApp();
+    await playRun(ctx, { player: pid(1) });
+    const ban = (headers: Record<string, string>) => ctx.app.request(`/api/admin/players/${pid(1)}/ban`, { method: 'POST', headers: { ...basic(ADMIN_PASSWORD), ...headers } });
+    expect((await ban({})).status).toBe(403); // a plain cross-site form post carries no custom header
+    expect((await ban({ 'x-admin-action': '1', 'sec-fetch-site': 'cross-site' })).status).toBe(403);
+    expect((await (await ctx.app.request('/api/boards/all')).json()).entries).toHaveLength(1);
+    expect((await ban({ 'x-admin-action': '1', 'sec-fetch-site': 'same-origin' })).status).toBe(200);
+    expect((await (await ctx.app.request('/api/boards/all')).json()).entries).toHaveLength(0);
   });
   it('locks out an IP after repeated wrong passwords', async () => {
     const ctx = makeApp();

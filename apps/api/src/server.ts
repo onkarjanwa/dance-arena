@@ -44,8 +44,9 @@ export function pageCsp(staticDir: string | null): string {
 export function clientIp(config: Config) {
   return (c: Context): string => {
     if (config.trustProxy) {
+      // The rightmost entry is the one our own proxy added; anything left of it is client-supplied.
       const xff = c.req.header('x-forwarded-for');
-      if (xff) return xff.split(',')[0]!.trim();
+      if (xff) return xff.split(',').at(-1)!.trim();
     }
     try {
       return getConnInfo(c).remote.address ?? 'unknown';

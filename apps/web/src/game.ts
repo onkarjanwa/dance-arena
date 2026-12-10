@@ -47,6 +47,7 @@ const KEY_REPEAT_MS = 90;
 interface Peel {
   x: number;
   el: HTMLElement;
+  /** Ends the run on time even when animation frames stop (background tab). */
   timer: number;
 }
 
@@ -153,6 +154,13 @@ export class Game {
     if (this.profile.beat) this.beat.play(FREE_BPM);
     reportErrors();
     void this.loadSiteConfig();
+    // The install manifest only makes sense on a server; from a file, Chrome logs a CORS error for it.
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'manifest.webmanifest';
+      document.head.appendChild(link);
+    }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       navigator.serviceWorker.register('sw.js').catch(() => undefined);
     }
@@ -1222,8 +1230,20 @@ export class Game {
   }
 
   /** Starts a Dance-Off. Ranked modes need a name and a run ticket from the server. */
+  /** True from a start button press until the run is live, so a second start can't sneak in. */
+  private starting = false;
+
   private async startRun(mode: RunMode): Promise<void> {
-    if (this.run) return;
+    if (this.run || this.starting) return;
+    this.starting = true;
+    try {
+      await this.beginRun(mode);
+    } finally {
+      this.starting = false;
+    }
+  }
+
+  private async beginRun(mode: RunMode): Promise<void> {
     this.sound.unlock();
     const today = dayKey(Date.now());
     if (mode === 'daily' && this.profile.dailyDay === today) {
@@ -1273,6 +1293,8 @@ export class Game {
     await this.countdown();
     const start = performance.now();
     this.run = { engine, mode, start, events: [], gate: new RateGate(), server, over: false, shownPrompt: -1, lastPoints: -1e9, timer: 0 };
+    // Animation frames pause in background tabs; this still ends (and submits) the run in time.
+    this.run.timer = window.setTimeout(() => void this.endRun(), RUN_MS + 100);
     this.beat.play(engine.bpm, start);
     document.body.classList.add('running');
     $('#scoreLab').textContent = 'Score';
@@ -1323,6 +1345,7 @@ export class Game {
     const run = this.run;
     if (!run || run.over) return;
     run.over = true;
+    clearTimeout(run.timer);
     const e = run.engine;
     for (const id of e.advance(RUN_MS)) this.startMove(id);
     this.beat.stop();
@@ -1637,6 +1660,7 @@ export class Game {
       else if (go === 'help') { this.closeSheet(); this.openHelp(); }
     });
     $('#menuB').addEventListener('click', () => {
+      if (this.starting) return;
       if (this.run && !this.run.over) {
         this.notice('Leave this Dance-Off?', 'Your score so far won’t count.', [
           ['Keep dancing', () => this.closeSheet()],
@@ -1746,6 +1770,7 @@ export class Game {
     const run = this.run;
     if (!run) return;
     run.over = true;
+    clearTimeout(run.timer);
     this.run = null;
     this.beat.stop();
     document.body.classList.remove('running');

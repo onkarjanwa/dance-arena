@@ -78,10 +78,13 @@ export class PgStore implements ScoreStore {
     await this.sql`INSERT INTO players (id, banned) VALUES (${playerId}, ${banned}) ON CONFLICT (id) DO UPDATE SET banned = ${banned}`;
   }
 
-  async createRun(run: RunRow): Promise<void> {
-    await this.sql`
+  async createRun(run: RunRow): Promise<boolean> {
+    // The partial unique index on (player_id, day) for dailies makes a second daily a no-op.
+    const r = await this.sql`
       INSERT INTO runs (id, player_id, mode, day, week, seed, started_at, status, ip_hash)
-      VALUES (${run.id}, ${run.playerId}, ${run.mode}, ${run.day}, ${run.week}, ${run.seed}, ${new Date(run.startedAt)}, ${run.status}, ${run.ipHash})`;
+      VALUES (${run.id}, ${run.playerId}, ${run.mode}, ${run.day}, ${run.week}, ${run.seed}, ${new Date(run.startedAt)}, ${run.status}, ${run.ipHash})
+      ON CONFLICT (player_id, day) WHERE mode = 'daily' DO NOTHING RETURNING id`;
+    return r.length === 1;
   }
 
   async getRun(id: string): Promise<RunRow | null> {
@@ -97,7 +100,7 @@ export class PgStore implements ScoreStore {
   }
 
   async hasDailyRun(playerId: string, day: string): Promise<boolean> {
-    const r = await this.sql`SELECT 1 FROM runs WHERE player_id = ${playerId} AND mode = 'daily' AND day = ${day} AND status <> 'rejected' LIMIT 1`;
+    const r = await this.sql`SELECT 1 FROM runs WHERE player_id = ${playerId} AND mode = 'daily' AND day = ${day} LIMIT 1`;
     return r.length > 0;
   }
 
@@ -146,9 +149,9 @@ export class PgStore implements ScoreStore {
     return r ? { id: Number(r.id), rank: Number(r.rank), name: r.name as string, score: Number(r.score), playerId: r.player_id as string } : null;
   }
 
-  async report(scoreId: number, reporterId: string): Promise<number> {
+  async report(scoreId: number, reporter: string): Promise<number> {
     return this.sql.begin(async (tx) => {
-      const ins = await tx`INSERT INTO reports (score_id, reporter_id) SELECT ${scoreId}, ${reporterId} WHERE EXISTS (SELECT 1 FROM scores WHERE id = ${scoreId}) ON CONFLICT DO NOTHING RETURNING score_id`;
+      const ins = await tx`INSERT INTO reports (score_id, reporter, created_at) SELECT ${scoreId}, ${reporter}, ${new Date(this.now())} WHERE EXISTS (SELECT 1 FROM scores WHERE id = ${scoreId}) ON CONFLICT DO NOTHING RETURNING score_id`;
       const r = ins.length
         ? await tx`UPDATE scores SET reports = reports + 1 WHERE id = ${scoreId} RETURNING reports`
         : await tx`SELECT reports FROM scores WHERE id = ${scoreId}`;
@@ -190,7 +193,7 @@ export class PgStore implements ScoreStore {
   }
 
   async logError(e: { message: string; stack: string; url: string; ua: string }): Promise<void> {
-    await this.sql`INSERT INTO errors (message, stack, url, ua) VALUES (${e.message}, ${e.stack}, ${e.url}, ${e.ua})`;
+    await this.sql`INSERT INTO errors (at, message, stack, url, ua) VALUES (${new Date(this.now())}, ${e.message}, ${e.stack}, ${e.url}, ${e.ua})`;
   }
 
   async recentErrors(limit: number): Promise<{ at: number; message: string; url: string }[]> {

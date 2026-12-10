@@ -59,6 +59,7 @@ services:
     environment:
       DATABASE_URL: postgres://dance:dance@db:5432/dance
       NODE_ENV: production
+      # Trusts the X-Forwarded-For entry Caddy adds. Port 8788 skips Caddy and is for local testing only.
       TRUST_PROXY: "1"
       RUN_TOKEN_SECRET: ${RUN_TOKEN_SECRET:-local-preview-run-token-secret}
       ALTCHA_HMAC_SECRET: ${ALTCHA_HMAC_SECRET:-local-preview-altcha-hmac-secret}

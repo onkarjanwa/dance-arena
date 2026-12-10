@@ -18,7 +18,7 @@ button.alt{background:#3a3560}.muted{color:#999}code{font-size:12px}
 <script nonce="${nonce}">
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when = (ms) => new Date(ms).toLocaleString();
-async function act(path) { await fetch(path, { method: 'POST' }); load(); }
+async function act(path) { await fetch(path, { method: 'POST', headers: { 'x-admin-action': '1' } }); load(); }
 function rows(list, actions) {
   if (!list.length) return '<tr><td class="muted">Nothing here.</td></tr>';
   return '<tr><th>Name</th><th>Score</th><th>Board</th><th>When</th><th>Reports</th><th></th></tr>' + list.map((s) =>

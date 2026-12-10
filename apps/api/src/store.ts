@@ -59,11 +59,12 @@ export interface ScoreStore {
   isBanned(playerId: string): Promise<boolean>;
   setBanned(playerId: string, banned: boolean): Promise<void>;
 
-  createRun(run: RunRow): Promise<void>;
+  /** Inserts a run. Returns false, inserting nothing, when it is a daily and the player already has one that day. */
+  createRun(run: RunRow): Promise<boolean>;
   getRun(id: string): Promise<RunRow | null>;
   /** Moves a run out of "started" exactly once. Returns false if it already left that state. */
   finishRun(id: string, status: Exclude<RunStatus, 'started'>, reason: string | null, score: number | null): Promise<boolean>;
-  /** Has this player already used (started) a ranked daily run on `day`? */
+  /** Has this player already used (started) a ranked daily run on `day`, whatever became of it? */
   hasDailyRun(playerId: string, day: string): Promise<boolean>;
 
   addScore(row: Omit<ScoreRow, 'id' | 'reports'>): Promise<number>;
@@ -73,7 +74,7 @@ export interface ScoreStore {
   rankOf(q: Omit<BoardQuery, 'limit'>, playerId: string): Promise<BoardEntry | null>;
 
   /** Records a report; returns the new report count (unchanged if this reporter already reported it). */
-  report(scoreId: number, reporterId: string): Promise<number>;
+  report(scoreId: number, reporter: string): Promise<number>;
   setHidden(scoreId: number, hidden: boolean): Promise<void>;
   approveHeld(scoreId: number): Promise<void>;
   listHeld(limit: number): Promise<ScoreRow[]>;
